@@ -1,6 +1,11 @@
 <div align="center">
 
-# ⬡ Ophynia
+<picture>
+<source media="(prefers-color-scheme: dark)" srcset="logo-white.svg">
+<img src="logo-black.svg" alt="Ophynia logo: six identical shapes turning around the center of a hexagon" width="140">
+</picture>
+
+# Ophynia
 
 **An agent that develops problem–measure matrices for science**
 
