@@ -5,9 +5,9 @@
 This is what the project needs most. No code required.
 
 1. Choose a problem you know well.
-2. Answer the 36 questions yourself, from 0 to 5, **before** running Ophynia. The scales are in the [README](README.md#-the-36-measures).
-3. Run Ophynia on the same problem.
-4. [Open an issue](https://github.com/nyxava/ophynia/issues/new) with both sets of scores, the search used, and the questions where you disagree most.
+2. On the [page](https://nyxava.github.io/ophynia/), select **I am an expert: let me score too** and answer the 36 questions **before** running the assessment.
+3. Run it, then download the data (JSON). It holds both sets of scores.
+4. [Open an issue](https://github.com/nyxava/ophynia/issues/new) with the file, and say where you disagree most.
 
 ## ■ Improve a measure
 

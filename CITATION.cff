@@ -6,8 +6,9 @@ authors:
   - alias: nyxava
 repository-code: "https://github.com/nyxava/ophynia"
 url: "https://nyxava.github.io/ophynia/"
+version: 2.0.0
 license: MIT
-date-released: "2026-12-23"
+date-released: "2026-12-24"
 keywords:
   - research assessment
   - scientific problems

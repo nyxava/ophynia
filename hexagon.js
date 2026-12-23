@@ -8,9 +8,9 @@ const q = (ask, check, low, mid, high, metric) => ({ ask, check, low, mid, high,
 export const HEXAGON = [
   { key: 'literature', short: 'Literature', title: 'Literature identified', questions: [
     q('Does it exist?', 'Papers, patents, datasets and trials found.', 'Fewer than 10 publications', '10 to 999 publications', '1,000 publications or more', 'volume'),
-    q('The quantity and score of sources', 'Number of sources, quality score of each.', 'No review, rarely cited sources', 'Some reviews, moderately cited sources', 'Many reviews, highly cited sources', 'quality'),
+    q('The quantity and score of sources', 'Number of sources, quality score of each.', 'No review, few highly cited works', 'Some reviews, citation impact near the world average', 'Many reviews, citation impact above the world average', 'quality'),
     q('Was it used in any public use (application)?', 'Products, trials or policies using it.', 'No known use outside the lab', 'Pilots, trials or limited use', 'Established products, practices or policies'),
-    q('How was the evolution?', 'Publications per year, key turning points.', 'Publications are falling', 'Publications are stable', 'Publications are rising', 'evolution'),
+    q('How was the evolution?', 'Publications per year, key turning points.', 'Losing ground compared with science as a whole', 'Following science as a whole', 'Growing faster than science as a whole', 'evolution'),
     q('What was used to confirm the results? Is the score reliable?', 'Methods, sample size, replication.', 'Isolated or unreplicated results', 'Several studies, mixed methods or small samples', 'Large, replicated or synthesised evidence'),
     q('What can we suggest as partial or full annexes to what exists?', 'Gaps, missing data, open questions.', 'No clear addition can be named', 'Possible additions, loosely defined', 'Specific, documented additions to make'),
   ] },
@@ -65,9 +65,16 @@ export const MIN_ANSWERS = 3;
 export const STEPS = {
   works: [1, 10, 100, 1000, 10000],
   reviews: [1, 3, 10, 30, 100],
-  citations: [1, 5, 15, 40, 100],     // median citations of the most relevant works
-  growth: [0.5, 0.8, 0.95, 1.1, 1.5], // last 3 full years / the 3 years before
+  top10: [0.025, 0.05, 0.1, 0.15, 0.2], // share of works among the 10% most cited of their field and year; the world average is 10%
+  growth: [0.5, 0.8, 0.95, 1.1, 1.5],   // growth over 3 full years, divided by the growth of all science
   datasets: [1, 3, 10, 30, 100],
   openness: [0.15, 0.4, 0.6, 0.8, 0.95],
   institutions: [1, 5, 20, 50, 200],
 };
+
+// The panel. Each assessor scores alone, without seeing the others.
+export const PANEL = [
+  { key: 'method', name: 'Methodologist', view: 'You are a research methodologist. Weigh study design, sample size, bias, replication and the strength of the evidence.' },
+  { key: 'field', name: 'Field scientist', view: 'You are an experienced scientist of this field. Weigh mechanisms, models, technical feasibility and what is really known.' },
+  { key: 'use', name: 'Translation expert', view: 'You are an expert in bringing research into use. Weigh users, regulation, ethics, cost, scale and adoption.' },
+];

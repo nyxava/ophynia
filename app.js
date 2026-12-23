@@ -1,5 +1,6 @@
 import { HEXAGON } from './hexagon.js';
-import { assess, toMarkdown, show, MODELS } from './agent.js';
+import { resultWorkbook, matrixWorkbook } from './xlsx.js';
+import { assess, toMarkdown, toRis, show, compare, pairsOf, MODELS } from './agent.js';
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); Object.assign(e, props); e.append(...kids); return e; };
 const sv = (tag, a = {}, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in a) e.setAttribute(k, a[k]); if (text !== undefined) e.textContent = text; return e; };
@@ -7,10 +8,11 @@ const pol = (x, y, r, i) => [x + r * Math.sin(i * Math.PI / 3), y - r * Math.cos
 const pts = (x, y, r) => [0, 1, 2, 3, 4, 5].map((i) => pol(x, y, Array.isArray(r) ? r[i] : r, i).map((n) => n.toFixed(1)).join()).join(' ');
 const safe = (u) => (/^https:\/\//.test(u) ? u : '#');
 
-const STORE = 'ophynia-matrix-v1';
-let saved = []; try { const v = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(v)) saved = v.filter((r) => r?.version === 1 && r.criteria?.length === 6); } catch {}
+const STORE = 'ophynia-matrix-v2';
+let saved = []; try { const v = JSON.parse(localStorage.getItem(STORE)); if (Array.isArray(v)) saved = v.filter((r) => r?.version === 2 && r.criteria?.length === 6); } catch {}
 const save = () => { try { localStorage.setItem(STORE, JSON.stringify(saved)); } catch {} };
 let current = saved[0] || null, chosen = 0, job = null;
+let draft = {}; // expert scores given before a run, so without having seen the result
 
 for (const m of MODELS) $('model').append(el('option', { value: m.id, textContent: m.label }));
 
@@ -43,29 +45,60 @@ function drawHex() {
   if (current?.score != null) { s.append(sv('text', { x: cx, y: cy + 12, 'text-anchor': 'middle', fill: '#fff', stroke: '#150732', 'stroke-width': 6, 'paint-order': 'stroke', 'font-size': 42, 'font-weight': 700 }, String(current.score))); }
   $('hex').replaceChildren(s);
 }
-const BASIS = { measured: '■ Calculated from publication data', evidence: '⬡ Supported by sources', judgment: '○ AI judgment, no source', none: '· Not assessed' };
+const BASIS = { measured: '■ Calculated from data', evidence: '⬡ Supported by sources', judgment: '○ AI judgment, no source', none: '· Not assessed' };
+const link = (ref) => { const s = current.sources.find((y) => y.ref === ref); return s ? el('a', { href: safe(s.url), target: '_blank', rel: 'noopener', textContent: ref, title: s.title }) : ref; };
+const links = (refs) => refs.flatMap((x, i) => (i ? [', ', link(x)] : [link(x)]));
+const plural = (n) => (n === 1 ? '1 quote' : `${n} quotes`);
 function drawPanel() {
-  const c = HEXAGON[chosen], k = current?.criteria[chosen], box = $('panel'); box.replaceChildren(el('h2', { textContent: `${chosen + 1}. ${c.title}${k?.score != null ? `: ${k.score} / 5` : ''}` }));
+  const c = HEXAGON[chosen], k = current?.criteria[chosen], box = $('panel'), expert = $('expert').checked;
+  box.replaceChildren(el('h2', { textContent: `${chosen + 1}. ${c.title}${k?.score != null ? `: ${k.score} / 5` : ''}` }));
   c.questions.forEach((x, j) => {
     const a = k?.answers[j], d = el('div', {}, el('h3', { textContent: `${x.id} ${x.ask}` }), el('p', { textContent: a?.reason || x.check }));
-    if (a) { const p = el('p', { className: 'small' }, BASIS[a.basis]); if (a.refs.length) { p.append(': '); a.refs.forEach((ref, n) => { const s = current.sources.find((y) => y.ref === ref); if (s) p.append(n ? ', ' : '', el('a', { href: safe(s.url), target: '_blank', rel: 'noopener', textContent: ref, title: s.title })); }); } d.append(p); }
+    if (a) {
+      const facts = [BASIS[a.basis]]; if (a.confidence) facts.push(`${a.confidence} confidence`);
+      if (a.range) facts.push(a.range[0] === a.range[1] ? 'assessors agree' : `assessors from ${a.range[0]} to ${a.range[1]}`);
+      d.append(el('p', { className: 'small', textContent: facts.join(' · ') }));
+      if (a.support.length || a.against) {
+        const more = el('details', {}, el('summary', { textContent: [a.support.length && plural(a.support.length), a.against && 'counter-argument'].filter(Boolean).join(' and ').replace(/^c/, 'C') }));
+        for (const s of a.support) more.append(el('blockquote', {}, `“${s.quote}” `, link(s.ref)));
+        if (a.against) more.append(el('p', {}, el('b', { textContent: 'Against: ' }), a.against));
+        d.append(more);
+      }
+    }
+    if (expert) {
+      const sel = el('select', { id: `mine-${x.id}` }, el('option', { value: '', textContent: '–' }), ...[0, 1, 2, 3, 4, 5].map((n) => el('option', { value: n, textContent: n })));
+      const own = current ? (current.expert ||= {}) : draft; sel.value = own[x.id] ?? '';
+      sel.onchange = () => { if (sel.value === '') delete own[x.id]; else own[x.id] = Number(sel.value); if (current) { current.expertBlind = false; save(); } drawAgreement(); };
+      d.append(el('div', { className: 'mine' }, el('label', { htmlFor: sel.id, textContent: 'Your score' }), sel));
+      if (!a) d.append(el('p', { className: 'small', textContent: `0–1: ${x.low}. 2–3: ${x.mid}. 4–5: ${x.high}.` }));
+    }
     box.append(el('div', { className: 'answer' }, el('div', { className: 'n', textContent: a ? show(a.score) : '⬡', ariaLabel: a ? (a.score === null ? 'Not assessed' : `Score ${a.score} out of 5`) : '' }), d));
   });
+}
+function drawAgreement() {
+  const out = $('agree'); if (!$('expert').checked) { out.textContent = ''; return; }
+  if (!current) { out.textContent = `${Object.keys(draft).length} of 36 scored. Score first, then run the assessment for a blind comparison.`; return; }
+  const q = compare(pairsOf(current));
+  out.textContent = q ? `${q.n} compared: ${Math.round(q.withinOne * 100)}% within one point, mean error ${q.meanError}${q.kappa === null ? '' : `, weighted kappa ${q.kappa}`}.${current.expertBlind ? ' Scored blind.' : ''}` : 'Give your score to a question that Ophynia answered.';
 }
 function drawHead() {
   const h = $('head'); h.replaceChildren(); if (!current) return;
   h.append(el('h2', { textContent: `⬡ ${current.theme}` }));
-  h.append(el('p', { className: 'soft', textContent: `${current.score == null ? (current.mode === 'data' ? 'Data-only result: add a Claude key for a full score.' : 'Not enough answers for an overall score.') : `Overall ${current.score} / 5.`} ${current.answered} of 36 questions answered.` }));
+  h.append(el('p', { className: 'soft', textContent: `${current.score == null ? (current.mode === 'data' ? 'Data-only result: add a Claude key for a full score.' : 'Not enough answers for an overall score.') : `Overall ${current.score} / 5, from ${current.scoreRange[0]} to ${current.scoreRange[1]} when one criterion is left out.`} ${current.answered} of 36 questions answered.` }));
   if (current.summary) h.append(el('p', { textContent: current.summary }));
+  if (current.counterCase) h.append(el('p', {}, el('b', { textContent: 'The case against: ' }), current.counterCase));
   if (current.nextStep) h.append(el('p', {}, el('b', { textContent: 'First step: ' }), current.nextStep));
   for (const w of current.warnings) h.append(el('p', { className: 'small', textContent: `● ${w}` }));
-  h.append(el('p', { className: 'small soft', textContent: `Search used: ${current.query}` }));
-  const md = el('button', { textContent: 'Download the report' }), js = el('button', { textContent: 'Download the data (JSON)' });
+  h.append(el('p', { className: 'small soft', textContent: `Search used: ${current.protocol.query}` }));
+  const xl = el('button', { className: 'main', textContent: 'Download Excel' }), md = el('button', { textContent: 'Report (Markdown)' }), js = el('button', { textContent: 'Data (JSON)' }), ris = el('button', { textContent: 'References (RIS)' }), fresh = el('button', { textContent: 'New assessment' });
+  xl.onclick = () => download('xlsx', resultWorkbook(current), XLSX);
   md.onclick = () => download('md', toMarkdown(current), 'text/markdown'); js.onclick = () => download('json', JSON.stringify(current, null, 2), 'application/json');
-  const row = el('div', { className: 'row' }, md, js); row.style.margin = '0 0 28px'; h.append(row);
+  ris.onclick = () => download('ris', toRis(current), 'application/x-research-info-systems'); fresh.onclick = () => { current = null; draft = {}; $('theme').value = ''; $('status').textContent = ''; draw(); $('theme').focus(); };
+  const row = el('div', { className: 'row' }, xl, md, js, ris, fresh); row.style.margin = '0 0 28px'; h.append(row);
 }
-function download(ext, text, type) {
-  const name = `ophynia-${(ext === 'csv' ? 'matrix' : current.theme).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 50)}.${ext}`;
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+function download(ext, text, type, label = current?.theme || 'result') {
+  const name = `ophynia-${(ext === 'csv' ? 'matrix' : label).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 50)}.${ext}`;
   const a = el('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 function drawMatrix() {
@@ -78,12 +111,25 @@ function drawMatrix() {
     b.append(el('tr', {}, el('td', {}, open), ...r.criteria.map((c) => el('td', { textContent: show(c.score) })), el('td', { textContent: show(r.score) }), el('td', {}, del)));
   }); t.append(b);
 }
+function drawReview() {
+  const c = current; $('gaps').hidden = !c?.gaps.length; $('conflicts').hidden = !c?.conflicts.length; $('protocol').hidden = !c; if (!c) return;
+  $('gaplist').replaceChildren(...c.gaps.map((g) => el('div', { className: 'gap' }, el('h3', { textContent: g.gap }), el('p', { className: 'soft', textContent: g.why }), el('p', {}, el('b', { textContent: 'Study: ' }), g.study, ...(g.refs.length ? [' (', ...links(g.refs), ')'] : [])))));
+  $('conflictlist').replaceChildren(...c.conflicts.map((x) => el('li', {}, `${x.point} `, ...links(x.oneSide), ' against ', ...links(x.otherSide))));
+  const p = c.protocol, n = (x) => Number(x).toLocaleString('en-US');
+  const rows = [['Search', p.query], p.altQuery && ['Wording test', `${p.altQuery} (${n(c.stats.worksOtherWording)} publications)`], ['Databases', p.databases.join(', ')],
+    ['Publications', `${n(c.stats.works)}, of which ${n(c.stats.syntheses)} systematic reviews or meta-analyses`], c.stats.trials !== null && ['Clinical trials', n(c.stats.trials)], c.stats.patents !== null && ['Life science patents', n(c.stats.patents)], ['Retracted works', `${n(c.stats.retracted)}, left out`],
+    p.model && ['Model', p.model], p.model && ['Assessors', p.assessors.join(', ')], p.model && ['Quotes verified', `${c.quotes.verified} of ${c.quotes.given}`], c.agreement !== null && ['Assessor agreement', `${Math.round(c.agreement * 100)}% of the questions within one point`],
+    p.model && ['Tokens used', `${n(c.usage.input)} read, ${n(c.usage.cached)} read from cache, ${n(c.usage.output)} written`], ['Versions', `agent ${p.agent}, measures ${p.measures}`], ['Date', c.date.slice(0, 16).replace('T', ' ') + ' UTC']].filter(Boolean);
+  $('protolist').replaceChildren(...rows.flatMap(([a, b]) => [el('dt', { textContent: a }), el('dd', { textContent: b })]));
+}
 function drawSources() { $('sources').hidden = !current?.sources.length; $('list').replaceChildren(...(current?.sources || []).map((s) => el('li', {}, `${s.ref} · `, el('a', { href: safe(s.url), target: '_blank', rel: 'noopener', textContent: s.title }), s.year ? ` (${s.year})` : ''))); }
-function draw() { drawHex(); drawPanel(); drawHead(); drawMatrix(); drawSources(); }
+function draw() { drawHex(); drawPanel(); drawHead(); drawAgreement(); drawMatrix(); drawReview(); drawSources(); }
 
-const mode = () => { $('mode').textContent = $('ckey').value.trim() ? 'All 36 questions' : 'Data only: 6 of 36 questions. Add a Claude key below for the rest.'; };
+const mode = () => { $('mode').textContent = $('ckey').value.trim() ? 'All 36 questions. The panel takes a few minutes.' : 'Data only: 6 of 36 questions. Add a Claude key below for the rest.'; };
 $('ckey').addEventListener('input', mode); mode();
+$('expert').addEventListener('change', () => { drawPanel(); drawAgreement(); });
 $('stop').onclick = () => job?.abort();
+$('xlsx').onclick = () => download('xlsx', matrixWorkbook(saved), XLSX, 'matrix');
 $('csv').onclick = () => {
   const q = (s) => { s = String(s ?? ''); if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`; return `"${s.replace(/"/g, '""')}"`; }; // no spreadsheet formulas
   download('csv', '\ufeff' + [['Theme', ...HEXAGON.map((c) => c.title), 'Overall', 'Questions answered', 'Date'], ...saved.map((r) => [r.theme, ...r.criteria.map((c) => c.score), r.score, r.answered, r.date.slice(0, 10)])].map((r) => r.map(q).join(',')).join('\r\n'), 'text/csv');
@@ -93,8 +139,9 @@ $('form').addEventListener('submit', async (ev) => {
   ev.preventDefault(); if (job) return;
   job = new AbortController(); $('go').disabled = true; $('stop').hidden = false; $('error').textContent = '';
   try {
-    const r = await assess($('theme').value, { claudeKey: $('ckey').value.trim(), openalexKey: $('okey').value.trim(), model: $('model').value, query: $('query').value.trim(), signal: job.signal, onStep: (_, m) => { $('status').textContent = `■ ${m}…`; } });
-    current = r; saved.unshift(r); saved = saved.slice(0, 50); save(); draw(); $('status').textContent = '★ Assessment finished.'; $('head').scrollIntoView({ block: 'center' });
+    const r = await assess($('theme').value, { claudeKey: $('ckey').value.trim(), openalexKey: $('okey').value.trim(), model: $('model').value, depth: $('depth').value, query: $('query').value.trim(), signal: job.signal, onStep: (_, m) => { $('status').textContent = `■ ${m}…`; } });
+    if (!current && Object.keys(draft).length) { r.expert = draft; r.expertBlind = true; draft = {}; }
+    current = r; saved.unshift(r); saved = saved.slice(0, 30); save(); draw(); $('status').textContent = '★ Assessment finished.'; $('head').scrollIntoView({ block: 'center' });
   } catch (e) { $('status').textContent = e.name === 'AbortError' ? 'Stopped.' : ''; if (e.name !== 'AbortError') $('error').textContent = e.message; }
   finally { job = null; $('go').disabled = false; $('stop').hidden = true; }
 });
