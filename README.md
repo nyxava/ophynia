@@ -41,7 +41,57 @@ Ophynia assesses scientific **problems** against six criteria, the corners of a 
 | **Problem 1** | · | · | · | · | · | · |
 | **Problem 2** | · | · | · | · | · | · |
 
-<sub>Empty template. Columns 1 to 6 are the criteria above. Scores will be filled in once the measures are defined.</sub>
+<sub>Empty template. Columns 1 to 6 are the criteria above. The agent fills it in, one row per theme.</sub>
+
+## ★ The agent
+
+Ophynia is a 6x6 hexagon: six criteria, six questions each, so 36 scores from 0 to 5.
+
+1. **Plan.** It turns a theme into a research problem and search keywords.
+2. **Gather.** It searches publications in [OpenAlex](https://openalex.org), and clinical trials in the command line version.
+3. **Measure.** It calculates the 6 answers that data can give, such as the number of publications or their evolution.
+4. **Score.** Claude answers the 30 other questions, criterion by criterion. It can leave a question unanswered.
+5. **Check.** References that do not exist are removed. A second pass looks for scores that their sources do not support.
+
+Every score says where it comes from:
+
+■ calculated from publication data<br>
+⬡ supported by the sources listed<br>
+○ AI judgment, with no source<br>
+· not assessed
+
+### Use it in a browser
+
+The page needs no installation, but it must be served, not opened as a file:
+
+```
+python3 -m http.server
+```
+
+Then open http://localhost:8000. Without a key it answers 6 questions. With your own [Claude API key](https://platform.claude.com) it answers all 36, and your Anthropic account is charged. Keys stay in the open tab and are never saved.
+
+### Use it from the command line
+
+Node 18 or later, no dependencies.
+
+```
+export ANTHROPIC_API_KEY=...
+export OPENALEX_API_KEY=...   # optional, free
+node cli.mjs "light-activated drugs to treat small skin tumours" > report.md
+```
+
+Options: `--data-only`, `--json`, `--query "keywords"`, `--model claude-opus-5-6`.
+
+### Change the questions or the scale
+
+Everything is in [`hexagon.js`](hexagon.js): the questions, what earns a low, middle or high score, and the thresholds. Run `node --test test.mjs` after a change.
+
+### Limits
+
+- The measures are a first version and have not been validated against expert scores.
+- Publication counts depend on the search keywords. Check the search shown with each result.
+- Claude reads titles and abstracts, not full articles.
+- A low score can mean a problem is new, not that it is unimportant.
 
 ## ★ Presentation
 
@@ -50,6 +100,11 @@ Ophynia assesses scientific **problems** against six criteria, the corners of a 
 ## ● Status
 
 ■ Six criteria of the hexagon: done<br>
-□ Measures for each criterion: in progress<br>
-□ Scoring scale and overall score<br>
-□ Agent foundation
+■ Measures for each criterion: first version<br>
+■ Scoring scale and overall score: first version<br>
+■ Agent: first version<br>
+□ Validation against expert scores
+
+## ■ License
+
+[MIT](LICENSE)

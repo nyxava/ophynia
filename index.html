@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ophynia</title>
+<meta name="description" content="Open source agent that assesses scientific problems on a 6x6 hexagon.">
+<!-- The page can only talk to these two services, which keeps your key safe. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src https://api.openalex.org https://api.anthropic.com; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="logo-white.svg">
+<style>
+:root{--bg:#150732;--panel:#1f0f45;--line:#46327f;--text:#fff;--soft:#c9bfe3;--lime:#d9ff6e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 Inter,"Segoe UI",system-ui,Arial,sans-serif}
+main,header,footer{max-width:1180px;margin:0 auto;padding:0 20px}
+header{display:flex;align-items:center;gap:14px;padding-top:26px}
+header img{width:42px}header b{font-size:22px}header a{margin-left:auto}
+a{color:var(--lime)}
+h1{font-size:clamp(28px,4.5vw,44px);line-height:1.12;margin:44px 0 10px;max-width:17em;letter-spacing:-.02em}
+h2{font-size:22px;margin:0 0 8px}h3{font-size:17px;margin:0}
+p{margin:0 0 12px}.soft{color:var(--soft)}.small{font-size:14px}
+label{display:block;font-weight:600;margin-bottom:6px}
+textarea,input,select{width:100%;padding:12px 14px;background:var(--panel);color:var(--text);border:1px solid #7a62bd;border-radius:6px;font:inherit}
+textarea{resize:vertical;min-height:84px}
+::placeholder{color:#a798cf}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+button{font:inherit;font-weight:600;min-height:44px;padding:10px 20px;border-radius:6px;border:1px solid #7a62bd;background:transparent;color:var(--text);cursor:pointer}
+button.main{background:var(--lime);color:#150732;border-color:var(--lime)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:14px}
+details.set{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
+summary{cursor:pointer;font-weight:600;min-height:32px}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:18px;margin-top:12px}
+#status{margin-top:20px;min-height:1.5em}
+#error{color:#ffb4a8;font-weight:600}
+.result{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:36px;margin-top:36px;align-items:start}
+@media(max-width:900px){.result{grid-template-columns:minmax(0,1fr)}}
+svg{width:100%;height:auto;display:block}
+.crit{cursor:pointer}.crit:focus{outline:none}.crit:focus .halo,.crit:hover .halo{stroke:var(--lime)}
+.answer{display:grid;grid-template-columns:44px 1fr;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.answer .n{font-size:24px;font-weight:700;color:var(--lime);line-height:1.1}
+.answer p{margin:3px 0 0;font-size:15px;color:var(--soft)}
+.wrap{overflow-x:auto}table{border-collapse:collapse;width:100%;min-width:760px}
+th,td{padding:10px;border-bottom:1px solid var(--line);text-align:center;font-weight:400}
+th:first-child,td:first-child{text-align:left}thead th{color:var(--soft);font-size:14px}
+td button{min-height:36px;padding:4px 10px}td .link{border:0;padding:4px 0;color:var(--lime);text-decoration:underline;text-align:left}
+section.block{margin-top:48px}
+ol,ul{padding-left:22px}li{margin-bottom:6px;overflow-wrap:anywhere}
+footer{margin-top:64px;padding-top:18px;padding-bottom:36px;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="logo-white.svg" alt=""><b>Ophynia</b><a href="https://github.com/nyxava/ophynia">Source code</a></header>
+<main>
+<h1>How ready is your scientific problem?</h1>
+<p class="soft">Write a theme. Ophynia searches the published research and scores the problem on six criteria, with six questions each.</p>
+<form id="form" action="#">
+  <label for="theme">Theme</label>
+  <textarea id="theme" maxlength="400" required placeholder="For example: light-activated drugs to treat small skin tumours"></textarea>
+  <div class="row"><button class="main" id="go">Assess this theme</button><button type="button" id="stop" hidden>Stop</button><span class="soft small" id="mode"></span></div>
+  <details class="set" id="settings"><summary>Keys and model</summary>
+    <div class="fields">
+      <div><label for="ckey">Claude API key</label><input id="ckey" type="password" autocomplete="off" spellcheck="false"><p class="small soft">Needed for all 36 questions. Without it, Ophynia answers the 6 that publication data can answer. Your Anthropic account is charged for each assessment.</p></div>
+      <div><label for="okey">OpenAlex key (optional)</label><input id="okey" type="password" autocomplete="off" spellcheck="false"><p class="small soft">Free at openalex.org. It allows many more searches per day.</p></div>
+      <div><label for="model">Model</label><select id="model"></select></div>
+      <div><label for="query">Search keywords (optional)</label><input id="query" maxlength="300"><p class="small soft">Leave empty to let Ophynia choose them. Without a Claude key, use English keywords.</p></div>
+    </div>
+    <p class="small soft">Keys stay in this tab. They are sent only to the service they belong to, and are forgotten when you close or reload the page.</p>
+  </details>
+</form>
+<div id="status" role="status" class="soft"></div><div id="error" role="alert"></div>
+
+<div class="result">
+  <div><div id="hex"></div><p class="small soft" id="legend">Select a criterion to see its six questions. The large shape shows the six criteria, and each small hexagon shows the six questions of one criterion.</p></div>
+  <div><div id="head"></div><div id="panel"></div></div>
+</div>
+
+<section class="block" id="matrix" hidden><h2>■ Your matrix</h2><p class="soft">One theme per row, one criterion per column. It is saved in this browser only.</p><div class="wrap"><table id="table"></table></div><div class="row"><button id="csv">Download the matrix (CSV)</button><button id="clear">Empty the matrix</button></div></section>
+<section class="block" id="sources" hidden><h2>★ Sources</h2><ul id="list"></ul></section>
+</main>
+<footer class="small soft">Publication data from <a href="https://openalex.org">OpenAlex</a>. Scores are a starting point for discussion, not a scientific verdict. Ophynia is open source under the MIT license.</footer>
+<script type="module" src="app.js"></script>
+</body>
+</html>
