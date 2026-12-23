@@ -18,23 +18,44 @@
 
 ## ⭐ What is Ophynia?
 
-Ophynia is an agent for scientific work. It takes scientific **problems**, links them to the **measures** that address or quantify them, and lays the result out as a **matrix**.
+Ophynia is an agent for scientific work. It assesses scientific **problems** against six criteria, the corners of a **hexagon**, and lays the results out as a **matrix**: one problem per row, one criterion per column.
 
-## ❄️ The idea
+## ❄️ The hexagon
 
-Problems go in the rows, measures go in the columns, and each cell says how the two relate.
+The score is built on this hexagon.
 
-| | 🌙 Measure A | 🌙 Measure B | 🌙 Measure C |
-|---|:---:|:---:|:---:|
-| ❄️ **Problem 1** | ⭐⭐⭐ | ⭐ | · |
-| ❄️ **Problem 2** | · | ⭐⭐ | ⭐⭐⭐ |
-| ❄️ **Problem 3** | ⭐ | · | ⭐⭐ |
+<div align="center">
 
-<sub>Illustration only. ⭐⭐⭐ strong link · ⭐⭐ moderate link · ⭐ weak link · a dot means no link</sub>
+<img src="hexagon.svg" alt="Hexagon with six criteria: literature identified, possibility to simplify the problem, existence of research sources, visibility on applicability, opportunities and challenges identified, possibility to create a clear framework that bridges gaps" width="760">
+
+</div>
+
+| | Criterion | Question it asks |
+|:---:|---|---|
+| 🌑 | **Literature identified** | Has the published work on this problem been found? |
+| 🌒 | **Possibility to simplify the problem** | Can it be broken down into something simpler? |
+| 🌓 | **Existence of research sources** | Are there sources to work from? |
+| 🌔 | **Visibility on applicability** | Is it clear where and how a solution would be used? |
+| 🌕 | **Opportunities and challenges identified** | Are the potential gains and the obstacles known? |
+| 🌖 | **Possibility to create a clear framework that bridges gaps** | Can a structured approach connect what is known to what is missing? |
+
+## ✨ The matrix
+
+| Problem | 🌑 Literature | 🌒 Simplify | 🌓 Sources | 🌔 Applicability | 🌕 Opportunities & challenges | 🌖 Framework |
+|---|:---:|:---:|:---:|:---:|:---:|:---:|
+| ❄️ **Problem 1** | · | · | · | · | · | · |
+| ❄️ **Problem 2** | · | · | · | · | · | · |
+
+<sub>Empty template. Scores will be filled in once the measures are defined.</sub>
 
 ## 🌙 Status
 
-🌒 **Early development.** The agent's code has not been added yet. Installation and usage instructions will follow with it.
+🌒 **Early development.**
+
+- [x] Six criteria of the hexagon
+- [ ] Measures for each criterion *(in progress)*
+- [ ] Scoring scale and overall score
+- [ ] Agent foundation
 
 ---
 
