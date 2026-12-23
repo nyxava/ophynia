@@ -1,0 +1,16 @@
+cff-version: 1.2.0
+message: "If you use Ophynia, please cite it as below."
+type: software
+title: "Ophynia: an open source agent that builds problem-measure matrices for science"
+authors:
+  - alias: nyxava
+repository-code: "https://github.com/nyxava/ophynia"
+url: "https://nyxava.github.io/ophynia/"
+license: MIT
+date-released: "2026-12-23"
+keywords:
+  - research assessment
+  - scientific problems
+  - bibliometrics
+  - AI agent
+  - open science

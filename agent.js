@@ -99,7 +99,7 @@ export function measure({ stats: s }) {
     quality: { score: Math.round((steps(s.reviews, STEPS.reviews) + steps(s.medianCitations, STEPS.citations)) / 2),
       reason: `${n(s.reviews)} reviews. The 20 most relevant works have a median of ${n(s.medianCitations)} citations.` },
     datasets: { score: steps(s.datasets, STEPS.datasets), reason: `${n(s.datasets)} datasets are indexed on this theme.` },
-    openness: s.works ? { score: steps(s.openShare, STEPS.openness), reason: `${Math.round(s.openShare * 100)}% of the publications are open access.` } : null,
+    openness: s.works ? { score: steps(Math.round(s.openShare * 100) / 100, STEPS.openness), reason: `${Math.round(s.openShare * 100)}% of the publications are open access.` } : null,
     experts: { score: steps(s.institutions, STEPS.institutions), reason: `${s.institutions >= 200 ? '200 or more' : n(s.institutions)} institutions publish on this theme.` },
     evolution: null,
   };
