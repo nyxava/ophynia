@@ -9,7 +9,7 @@
 ![Node 18 or later](https://img.shields.io/badge/node-18%2B-150732)
 ![No dependencies](https://img.shields.io/badge/dependencies-0-150732)
 
-**[Try it in your browser](https://nyxava.github.io/ophynia/)** · [Method](#-method) · [The 36 measures](#-the-36-measures) · [Limits](#-limits) · [Contribute](CONTRIBUTING.md)
+**[Try it in your browser](https://nyxava.github.io/ophynia/)** · [Method](#-method) · [The 36 measures](#-the-36-measures) · [Validation](#-validation) · [Limits](#-limits) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
@@ -25,24 +25,26 @@ Six criteria, six questions each. Every question gets a score from 0 to 5, and a
 
 ## ■ Example
 
-Real output for the search `photodynamic therapy photosensitizer`, run on 23 December 2026 without an AI key:
+Real output for the search `photodynamic therapy photosensitizer`, run on 24 December 2026 without an AI key:
 
 | | Question | Score | Calculated from OpenAlex |
 |---|---|:---:|---|
 | 1.1 | Does it exist? | **5** | 26,486 publications |
-| 1.2 | The quantity and score of sources | **4** | 1,977 reviews, median of 34.5 citations in the 20 most relevant works |
-| 1.4 | How was the evolution? | **4** | 6,055 publications in 2023–2025, against 4,743 in the three years before |
+| 1.2 | The quantity and score of sources | **5** | 1,977 reviews. 18% of the works are among the 10% most cited of their field and year |
+| 1.4 | How was the evolution? | **3** | 5,267 papers in 2023–2025, +23% on the three years before. All science: +15% |
 | 3.1 | Is there data? | **4** | 48 datasets |
 | 3.2 | Can we access the sources and reuse them? | **2** | 40% open access |
 | 3.4 | Who are the experts? | **5** | 200 or more institutions |
 
-Data alone answers these 6 questions. The other 30 need judgment, and are answered by Claude from the publications found.
+The same run found 132 systematic reviews or meta-analyses, 197 clinical trials and 327 patents, and left out 17 retracted works.
+
+Data alone answers these 6 questions. The other 30 need judgment, and are answered by a panel of three AI assessors from the publications, trials and patents found.
 
 ## ★ Quick start
 
-**In a browser.** Open **[nyxava.github.io/ophynia](https://nyxava.github.io/ophynia/)** and write a theme. Add your own [Claude API key](https://platform.claude.com) for all 36 questions. Your Anthropic account is charged. The key is sent only to Anthropic, stays in the open tab and is never saved.
+**In a browser.** Open **[nyxava.github.io/ophynia](https://nyxava.github.io/ophynia/)** and write a theme. Add your own [Claude API key](https://platform.claude.com) for all 36 questions. Your Anthropic account is charged. The page then makes about 20 calls to Claude per theme. The key is sent only to Anthropic, stays in the open tab and is never saved.
 
-**From the command line.** Node 18 or later, nothing to install. This version also searches ClinicalTrials.gov.
+**From the command line.** Node 18 or later, nothing to install.
 
 ```bash
 git clone https://github.com/nyxava/ophynia.git && cd ophynia
@@ -52,17 +54,21 @@ node cli.mjs "photodynamic therapy photosensitizer" --data-only
 
 # all 36 questions
 export ANTHROPIC_API_KEY=...
-node cli.mjs "light-activated drugs to treat small skin tumours" > report.md
+node cli.mjs "light-activated drugs to treat small skin tumours" --xlsx matrix.xlsx > report.md
 ```
 
 | Option | Effect |
 |---|---|
 | `--data-only` | Answers the 6 calculated questions only |
+| `--quick` | One assessor instead of three: 8 calls to Claude instead of 20 |
+| `--xlsx file.xlsx` | Also writes the coloured Excel workbook |
 | `--query "keywords"` | Uses your search instead of the agent's |
 | `--model id` | `claude-sonnet-5-6` (default), `claude-opus-5-6` or `claude-haiku-5-5` |
-| `--json` | Returns structured data instead of a Markdown report |
+| `--json`, `--ris` | Returns structured data, or the references for Zotero and EndNote, instead of a report |
 
 Set `OPENALEX_API_KEY` (free) to run more searches per day.
+
+**In Excel.** Download one coloured workbook per theme (6x6 matrix, details, gaps, sources, protocol), or one for all your themes. Averages are live formulas, so they follow if you change a score.
 
 **In your own code.**
 
@@ -71,34 +77,53 @@ import { assess } from './agent.js';
 
 const result = await assess('hydrogen storage in porous materials', { claudeKey });
 result.score;                 // overall score, 0 to 5, or null
-result.criteria[0].answers;   // score, reason, references and basis of each answer
+result.criteria[0].answers;   // score, range, confidence, reason and quotes of each answer
 ```
 
 ## ● Method
 
 ```mermaid
 flowchart LR
-  T([Theme]) --> P[Plan<br/>problem and keywords]
-  P --> G[Gather<br/>publications and trials]
+  T([Theme]) --> P[Plan<br/>problem, two searches]
+  P --> G[Gather<br/>papers, trials, patents]
   G --> M[Measure<br/>6 questions, from data]
-  G --> S[Score<br/>30 questions, by Claude]
-  M --> C[Check<br/>references and support]
-  S --> C
-  C --> R([Hexagon and matrix])
+  G --> A1[Methodologist]
+  G --> A2[Field scientist]
+  G --> A3[Translation expert]
+  A1 --> V[Verify<br/>every quote, word for word]
+  A2 --> V
+  A3 --> V
+  M --> R[Review<br/>conflicts and gaps]
+  V --> R
+  R --> O([Hexagon and matrix])
 ```
 
-**Where a score comes from.** Every answer carries its basis, so a calculated fact is never confused with an opinion.
+**Evidence.** Up to 57 publications from OpenAlex: the most relevant, systematic reviews and meta-analyses, the most cited reviews, the most recent, and those found with a second wording. Up to 10 trials from ClinicalTrials.gov and 5 patents from Europe PMC (life sciences only). Retracted works are left out and counted.
+
+**Three assessors, working alone.** A methodologist, a field scientist and a translation expert each answer the 30 open questions without seeing the others. The score is their median, and is given only when at least two of them could answer. Their lowest and highest scores are always shown.
+
+**Quotes checked word for word.** An assessor must quote the title or abstract that supports a score. The code, not the AI, looks for the quote in the text that was retrieved. If it is not there, it is rejected. A final review then looks for quotes that do not support the reason given.
+
+**Where a score comes from.**
 
 | Basis | Meaning |
 |---|---|
 | ■ Measured | Calculated from publication data with fixed thresholds |
-| ⬡ Sourced | Judged by AI, supported by references you can open |
+| ⬡ Sourced | Judged by AI, with at least one verified quote you can open |
 | ○ Judgment | Judged by AI from general knowledge, with no source |
 | · Not assessed | Left empty, because an empty answer is better than a guess |
 
-**How invented references are kept out.** Claude can only cite the works that were retrieved. Any other reference is deleted. A second pass then re-reads the cited abstracts, and an answer they do not support is downgraded from ⬡ to ○.
+**Confidence follows fixed rules.** It is never the AI's own opinion.
 
-**How scores add up.** A criterion is the average of its answered questions, and needs at least 3. The overall score is the average of the six criteria, and is given only when all six have a score. All weights are equal.
+| Confidence | Rule |
+|---|---|
+| High | Measured, or assessors within one point and at least two verified sources |
+| Medium | Assessors within one point and one verified source. The best possible in quick mode |
+| Low | No verified source, or assessors more than one point apart |
+
+**How scores add up.** A criterion is the average of its answered questions, and needs at least 3. The overall score is the average of the six criteria, and needs all six. It comes with a range: the lowest and highest overall score when one criterion is left out. All weights are equal.
+
+**Repeatable.** Every result records the searches, databases, model, date, agent version and a fingerprint of the measures. AI answers can still vary from one run to the next.
 
 **Thresholds of the calculated scores.** The score is the number of steps reached.
 
@@ -106,13 +131,13 @@ flowchart LR
 |---|:---:|:---:|:---:|:---:|:---:|
 | 1.1 Publications | 1 | 10 | 100 | 1,000 | 10,000 |
 | 1.2 Reviews | 1 | 3 | 10 | 30 | 100 |
-| 1.2 Median citations | 1 | 5 | 15 | 40 | 100 |
-| 1.4 Last 3 full years / 3 years before | 0.5 | 0.8 | 0.95 | 1.1 | 1.5 |
+| 1.2 Share among the 10% most cited | 2.5% | 5% | 10% | 15% | 20% |
+| 1.4 Growth relative to all science | 0.5 | 0.8 | 0.95 | 1.1 | 1.5 |
 | 3.1 Datasets | 1 | 3 | 10 | 30 | 100 |
 | 3.2 Open access share | 15% | 40% | 60% | 80% | 95% |
 | 3.4 Institutions | 1 | 5 | 20 | 50 | 200 |
 
-Question 1.2 is the average of its two rows. Question 1.4 is left empty when there are too few publications to show a trend.
+Question 1.2 is the average of its two rows. Citations are compared within the same field and year, so 10% is the world average. In question 1.4, the growth over three full years is divided by the growth of all science, because science as a whole grows too. It is left empty when there are too few publications to show a trend.
 
 ## ⬡ The 36 measures
 
@@ -124,9 +149,9 @@ Question 1.2 is the average of its two rows. Question 1.4 is left empty when the
 | | Question | 0–1 | 2–3 | 4–5 | |
 |---|---|---|---|---|:---:|
 | 1.1 | Does it exist? | Fewer than 10 publications | 10 to 999 publications | 1,000 publications or more | ■ |
-| 1.2 | The quantity and score of sources | No review, rarely cited sources | Some reviews, moderately cited sources | Many reviews, highly cited sources | ■ |
+| 1.2 | The quantity and score of sources | No review, few highly cited works | Some reviews, citation impact near the world average | Many reviews, citation impact above the world average | ■ |
 | 1.3 | Was it used in any public use (application)? | No known use outside the lab | Pilots, trials or limited use | Established products, practices or policies | ⬡ |
-| 1.4 | How was the evolution? | Publications are falling | Publications are stable | Publications are rising | ■ |
+| 1.4 | How was the evolution? | Losing ground compared with science as a whole | Following science as a whole | Growing faster than science as a whole | ■ |
 | 1.5 | What was used to confirm the results? Is the score reliable? | Isolated or unreplicated results | Several studies, mixed methods or small samples | Large, replicated or synthesised evidence | ⬡ |
 | 1.6 | What can we suggest as partial or full annexes to what exists? | No clear addition can be named | Possible additions, loosely defined | Specific, documented additions to make | ⬡ |
 
@@ -204,13 +229,28 @@ Question 1.2 is the average of its two rows. Question 1.4 is left empty when the
 
 To adapt Ophynia to your field, edit [`hexagon.js`](hexagon.js). It holds every question, scale and threshold.
 
+## ⬡ Validation
+
+Ophynia includes what is needed to test it against people.
+
+1. On the [page](https://nyxava.github.io/ophynia/), select **I am an expert: let me score too** and answer before running the assessment. The comparison is then blind.
+2. Run the assessment. The page shows the agreement at once.
+3. Download the data (JSON) of each theme, then pool them:
+
+```bash
+node validate.mjs results/*.json
+```
+
+It reports the share of scores within one point, the mean error, the bias and the quadratic weighted kappa, by criterion, and lists the measures to revise first.
+
 ## ■ Limits
 
 - **Not validated yet.** The measures and thresholds are a first version. They have not been compared with expert scores.
 - **AI scoring is new.** It is covered by automated tests with simulated answers, and still needs testing on real themes.
 - **Keywords matter.** Counts depend on the search. It is shown with each result so that you can check and change it.
-- **Abstracts only.** Claude reads titles and abstracts, not full articles, and at most 25 publications per theme.
-- **Coverage.** OpenAlex is broad but incomplete. Patents are not searched.
+- **Abstracts only.** The assessors read titles and abstracts, not full articles.
+- **One family of models.** The three assessors have different roles but use the same AI model, so they can share the same blind spots. Their agreement is not proof.
+- **Coverage.** OpenAlex is broad but incomplete. Patents cover the life sciences only.
 - **A low score is not a verdict.** It can mean that a problem is new, not that it is unimportant.
 
 ## ★ Roadmap
@@ -218,6 +258,7 @@ To adapt Ophynia to your field, edit [`hexagon.js`](hexagon.js). It holds every 
 - [x] Six criteria and 36 questions
 - [x] Agent, web page and command line
 - [ ] First set of themes assessed with all 36 questions
+- [x] Panel of assessors, verified quotes and validation tools
 - [ ] Comparison with scores given by domain experts
 - [ ] Weights by field
 
@@ -228,7 +269,9 @@ To adapt Ophynia to your field, edit [`hexagon.js`](hexagon.js). It holds every 
 | [`hexagon.js`](hexagon.js) | Questions, scales and thresholds |
 | [`agent.js`](agent.js) | The agent, shared by the browser and Node |
 | [`index.html`](index.html), [`app.js`](app.js) | Web page |
+| [`xlsx.js`](xlsx.js) | Coloured Excel workbooks |
 | [`cli.mjs`](cli.mjs) | Command line |
+| [`validate.mjs`](validate.mjs) | Agreement with experts |
 | [`test.mjs`](test.mjs) | Tests, with no network and no key |
 | [Slides (PDF)](ophynia-presentation.pdf), [PowerPoint](ophynia-presentation.pptx) | Presentation of the six criteria |
 
