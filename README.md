@@ -43,6 +43,10 @@ Ophynia assesses scientific **problems** against six criteria, the corners of a 
 
 <sub>Empty template. Columns 1 to 6 are the criteria above. Scores will be filled in once the measures are defined.</sub>
 
+## ★ Presentation
+
+[View the slides (PDF)](ophynia-presentation.pdf) · [Download the PowerPoint](ophynia-presentation.pptx)
+
 ## ● Status
 
 ■ Six criteria of the hexagon: done<br>
