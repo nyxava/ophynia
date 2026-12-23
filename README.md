@@ -30,7 +30,7 @@ Real output for the search `photodynamic therapy photosensitizer`, run on 23 Dec
 | | Question | Score | Calculated from OpenAlex |
 |---|---|:---:|---|
 | 1.1 | Does it exist? | **5** | 26,486 publications |
-| 1.2 | The quantity and score of sources | **4** | 1,977 reviews, median of 35 citations in the 20 most relevant works |
+| 1.2 | The quantity and score of sources | **4** | 1,977 reviews, median of 34.5 citations in the 20 most relevant works |
 | 1.4 | How was the evolution? | **4** | 6,055 publications in 2023–2025, against 4,743 in the three years before |
 | 3.1 | Is there data? | **4** | 48 datasets |
 | 3.2 | Can we access the sources and reuse them? | **2** | 40% open access |
