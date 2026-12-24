@@ -256,9 +256,9 @@ export function totals(criteria) {
 
 // ---------- the agent ----------
 
-/** options: claudeKey (leave out for data-only mode), openalexKey, model, depth ('panel' or 'quick'), query, signal, onStep, fetch, now */
+/** options: aiKey (leave out for data-only mode; claudeKey still works), openalexKey, model, depth ('panel' or 'quick'), query, signal, onStep, fetch, now */
 export async function assess(theme, options = {}) {
-  const o = { fetch: (...a) => globalThis.fetch(...a), onStep() {}, depth: 'panel', ...options, usage: { calls: 0, input: 0, cached: 0, output: 0 } };
+  const o = { fetch: (...a) => globalThis.fetch(...a), onStep() {}, depth: 'panel', ...options, claudeKey: options.aiKey || options.claudeKey, usage: { calls: 0, input: 0, cached: 0, output: 0 } };
   theme = String(theme || '').trim().slice(0, 400);
   if (!theme) throw new Error('Write a theme first.');
   const ai = Boolean(o.claudeKey), panel = o.depth === 'quick' ? [{ key: 'single', name: 'Single assessor', view: 'You are an experienced scientist and research methodologist.' }] : PANEL;

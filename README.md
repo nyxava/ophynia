@@ -42,7 +42,7 @@ Data alone answers these 6 questions. The other 30 need judgment, and are answer
 
 ## ★ Quick start
 
-**In a browser.** Open **[nyxava.github.io/ophynia](https://nyxava.github.io/ophynia/)** and write a theme. Add your own [Claude API key](https://platform.claude.com) for all 36 questions. Your Anthropic account is charged. The page then makes about 20 calls to Claude per theme. The key is sent only to Anthropic, stays in the open tab and is never saved.
+**In a browser.** Open **[nyxava.github.io/ophynia](https://nyxava.github.io/ophynia/)** and write a theme. Add your own AI key (Anthropic) for all 36 questions. Your account with them is charged, for about 20 calls per theme. The key is sent only to them, stays in the open tab and is never saved.
 
 **From the command line.** Node 18 or later, nothing to install.
 
@@ -53,17 +53,17 @@ git clone https://github.com/nyxava/ophynia.git && cd ophynia
 node cli.mjs "photodynamic therapy photosensitizer" --data-only
 
 # all 36 questions
-export ANTHROPIC_API_KEY=...
+export AI_API_KEY=...
 node cli.mjs "light-activated drugs to treat small skin tumours" --xlsx matrix.xlsx > report.md
 ```
 
 | Option | Effect |
 |---|---|
 | `--data-only` | Answers the 6 calculated questions only |
-| `--quick` | One assessor instead of three: 8 calls to Claude instead of 20 |
+| `--quick` | One assessor instead of three: 8 AI calls instead of 20 |
 | `--xlsx file.xlsx` | Also writes the coloured Excel workbook |
 | `--query "keywords"` | Uses your search instead of the agent's |
-| `--model id` | `claude-sonnet-5-6` (default), `claude-opus-5-6` or `claude-haiku-5-5` |
+| `--model id` | Chooses the AI model (list in [`agent.js`](agent.js)) |
 | `--json`, `--ris` | Returns structured data, or the references for Zotero and EndNote, instead of a report |
 
 Set `OPENALEX_API_KEY` (free) to run more searches per day.
@@ -75,7 +75,7 @@ Set `OPENALEX_API_KEY` (free) to run more searches per day.
 ```js
 import { assess } from './agent.js';
 
-const result = await assess('hydrogen storage in porous materials', { claudeKey });
+const result = await assess('hydrogen storage in porous materials', { aiKey });
 result.score;                 // overall score, 0 to 5, or null
 result.criteria[0].answers;   // score, range, confidence, reason and quotes of each answer
 ```

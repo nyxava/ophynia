@@ -67,6 +67,7 @@ test('the evidence is sent first, identical and cached', async () => {
   assert.equal(new Set(seen.map((b) => b.messages[0].content[0].text)).size, 1); assert.ok(seen.every((b) => b.messages[0].content[0].cache_control));
   assert.equal(new Set(seen.slice(0, 18).map((b) => JSON.stringify(b.output_config))).size, 1);
 });
+test('aiKey and the older claudeKey both work', async () => { for (const k of ['aiKey', 'claudeKey']) { const log = []; await assess('x', { depth: 'quick', [k]: 'k', now, fetch: fake({ claude: good, log }) }); assert.equal(log.filter((l) => l.url.includes('anthropic')).length, 8); } });
 test('quick mode uses one assessor', async () => { const log = [], r = await assess('x', { depth: 'quick', claudeKey: 'k', now, fetch: fake({ claude: good, log }) }); assert.equal(log.filter((l) => l.url.includes('anthropic')).length, 8); assert.equal(r.agreement, null); assert.equal(flat(r)['4.1'].range, null); });
 test('disagreement is shown and lowers confidence', async () => {
   const r = await assess('x', { claudeKey: 'k', now, fetch: fake({ claude: (b) => good(b, (a, t) => (a.id === '4.1' && t.startsWith('You are an expert in bringing') ? { ...a, score: 1 } : a)) }) }), a = flat(r)['4.1'];
